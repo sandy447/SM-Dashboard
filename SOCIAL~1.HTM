@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Social Media Reporting Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/gridjs.umd.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #fafbfd;
+    --border: #e6e8ee;
+    --text: #15171c;
+    --text-muted: #5b6373;
+    --text-soft: #8a93a4;
+    --accent: #4f46e5;
+    --pos: #16a34a;
+    --neg: #dc2626;
+    --ig: #e1306c;
+    --li: #0a66c2;
+    --tt: #111827;
+    --yt: #ff0033;
+    --shadow: 0 1px 2px rgba(15,17,28,0.04), 0 4px 14px rgba(15,17,28,0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", system-ui, sans-serif; font-size: 14px; }
+  .wrap { padding: 20px; max-width: 1400px; margin: 0 auto; }
+  header.page { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+  header.page h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  header.page .sub { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 3px; box-shadow: var(--shadow); }
+  .seg button { background: transparent; border: 0; padding: 6px 12px; font-size: 12.5px; font-weight: 500; color: var(--text-muted); border-radius: 6px; cursor: pointer; transition: background .15s, color .15s; }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: var(--text); color: #fff; }
+  .platform-filter { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .pchip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--text-muted); cursor: pointer; user-select: none; box-shadow: var(--shadow); }
+  .pchip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pchip[data-active="true"] { color: var(--text); border-color: #cfd3dc; }
+  .pchip[data-active="false"] { opacity: 0.45; }
+  .pchip:hover { color: var(--text); }
+  .grid { display: grid; gap: 14px; }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .row-2 { grid-template-columns: 1.6fr 1fr; }
+  .row-3 { grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, 1fr); } .row-2, .row-3 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; box-shadow: var(--shadow); }
+  .card h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0.01em; }
+  .card .hint { color: var(--text-soft); font-size: 11.5px; margin-bottom: 12px; }
+  .kpi .label { font-size: 11.5px; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .kpi .value { font-size: 26px; font-weight: 650; margin-top: 6px; letter-spacing: -0.01em; }
+  .kpi .delta { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .kpi .delta.pos { background: rgba(22,163,74,0.10); color: var(--pos); }
+  .kpi .delta.neg { background: rgba(220,38,38,0.10); color: var(--neg); }
+  .kpi .delta.flat { background: #eef0f4; color: var(--text-muted); }
+  .kpi .spark { margin-top: 10px; height: 36px; }
+  .chart-wrap { position: relative; height: 280px; }
+  .chart-wrap.tall { height: 320px; }
+  .chart-wrap.short { height: 220px; }
+  .platform-row { display: flex; flex-direction: column; gap: 10px; }
+  .pstat { display: grid; grid-template-columns: 24px 1fr auto auto; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px dashed var(--border); }
+  .pstat:last-child { border-bottom: 0; }
+  .pstat .pname { font-weight: 600; font-size: 13px; }
+  .pstat .pmeta { font-size: 11.5px; color: var(--text-soft); }
+  .pstat .num { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 14px; }
+  .pstat .delta { font-size: 11.5px; font-weight: 600; }
+  .pstat .delta.pos { color: var(--pos); }
+  .pstat .delta.neg { color: var(--neg); }
+  .gridjs-wrapper { box-shadow: none !important; border: 1px solid var(--border) !important; border-radius: 8px !important; }
+  .gridjs-table { font-size: 12.5px !important; }
+  .gridjs-th { background: var(--surface-2) !important; font-weight: 600 !important; color: var(--text-muted) !important; }
+  .gridjs-td { color: var(--text) !important; }
+  .platform-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; }
+  .ptype { display: inline-block; padding: 1px 6px; border-radius: 4px; background: #eef0f4; color: var(--text-muted); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .footer { color: var(--text-soft); font-size: 11px; margin-top: 18px; text-align: right; }
+  .pulse { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pos); margin-right: 6px; vertical-align: middle; box-shadow: 0 0 0 0 rgba(22,163,74,0.5); animation: pulse 1.8s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,0.4); } 70% { box-shadow: 0 0 0 6px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+  .data-banner { background: #fff8e6; border: 1px solid #f3d57a; color: #7a5b00; padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 14px; display: flex; gap: 8px; align-items: center; }
+  .data-banner code { background: rgba(0,0,0,0.06); padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="page">
+    <div>
+      <h1>Social Media Reporting</h1>
+      <div class="sub"><span class="pulse"></span><span id="rangeLabel">Last 30 days</span> · across Instagram, LinkedIn, TikTok, YouTube</div>
+    </div>
+    <div class="toolbar">
+      <div class="seg" id="rangeSeg" role="tablist" aria-label="Date range">
+        <button data-range="7">7d</button>
+        <button data-range="30" class="active">30d</button>
+        <button data-range="90">90d</button>
+      </div>
+      <div class="platform-filter" id="platformFilter"></div>
+    </div>
+  </header>
+
+  <div class="data-banner">
+    <strong>Demo data.</strong> All numbers are generated client-side for layout review. Replace <code>seriesByPlatform</code> and <code>allPosts</code> in the <code>&lt;script&gt;</code> block with your connector output to wire it up to live data.
+  </div>
+
+  <section class="grid kpis" id="kpiRow"></section>
+
+  <section class="grid row-2" style="margin-top:14px;">
+    <div class="card">
+      <h3>Follower growth</h3>
+      <div class="hint">Daily total followers, by platform</div>
+      <div class="chart-wrap tall"><canvas id="followerChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Engagement rate by platform</h3>
+      <div class="hint">Engagements / reach, current period vs. previous</div>
+      <div class="chart-wrap tall"><canvas id="erBarChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="grid row-3" style="margin-top:14px;">
+    <div class="card">
+      <h3>Platform breakdown</h3>
+      <div class="hint">Followers, engagement, growth</div>
+      <div class="platform-row" id="platformRow"></div>
+    </div>
+    <div class="card">
+      <h3>Content type performance</h3>
+      <div class="hint">Avg. engagement per post, by format</div>
+      <div class="chart-wrap"><canvas id="contentTypeChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Posting cadence</h3>
+      <div class="hint">Posts published per day across platforms</div>
+      <div class="chart-wrap"><canvas id="cadenceChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="grid" style="grid-template-columns: 1fr; margin-top:14px;">
+    <div class="card">
+      <h3>Top performing posts</h3>
+      <div class="hint">Ranked by engagement in selected range &mdash; click a column to sort</div>
+      <div id="topPosts"></div>
+    </div>
+  </section>
+
+  <div class="footer">Demo data &middot; regenerated client-side &middot; last refresh <span id="ts"></span></div>
+</div>
+
+<script>
+/* ---------- platform meta ---------- */
+const PLATFORMS = [
+  { key: "instagram", label: "Instagram", color: "#e1306c", types: ["Reel","Post","Story","Carousel"] },
+  { key: "linkedin",  label: "LinkedIn",  color: "#0a66c2", types: ["Article","Post","Document","Video"] },
+  { key: "tiktok",    label: "TikTok",    color: "#111827", types: ["Video"] },
+  { key: "youtube",   label: "YouTube",   color: "#ff0033", types: ["Short","Long-form"] }
+];
+const PMAP = Object.fromEntries(PLATFORMS.map(p => [p.key, p]));
+
+/* deterministic PRNG so the demo is stable */
+function mulberry32(seed){return function(){let t=seed+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;}}
+const rng = mulberry32(20260427);
+const rand = (a,b) => a + (b-a) * rng();
+const randint = (a,b) => Math.floor(rand(a,b+1));
+const pick = arr => arr[Math.floor(rng()*arr.length)];
+
+/* ---------- generate 120 days of platform daily data ----------
+   REPLACE THIS BLOCK with a connector fetch that produces:
+     seriesByPlatform[platformKey] = [{ date, followers, reach, engagements, er, posts, videoViews }, ...]
+*/
+const DAYS = 120;
+const today = new Date(); today.setHours(0,0,0,0);
+const dates = Array.from({length: DAYS}, (_,i) => { const d = new Date(today); d.setDate(d.getDate() - (DAYS - 1 - i)); return d; });
+
+const baselines = {
+  instagram: { followers: 48200, dailyGrowthMu: 80, dailyGrowthSig: 35, reachMu: 22000, reachSig: 7000, erMu: 0.041, erSig: 0.012, postsMu: 1.4 },
+  linkedin:  { followers: 12800, dailyGrowthMu: 30, dailyGrowthSig: 12, reachMu: 9500,  reachSig: 3200, erMu: 0.031, erSig: 0.009, postsMu: 0.9 },
+  tiktok:    { followers: 31600, dailyGrowthMu: 120, dailyGrowthSig: 70, reachMu: 38000, reachSig: 18000, erMu: 0.062, erSig: 0.020, postsMu: 0.8 },
+  youtube:   { followers: 18400, dailyGrowthMu: 45, dailyGrowthSig: 22, reachMu: 14000, reachSig: 6500, erMu: 0.027, erSig: 0.008, postsMu: 0.5 }
+};
+
+function gauss(mu, sigma){ const u=1-rng(),v=rng(); return mu + sigma*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+
+const seriesByPlatform = {};
+PLATFORMS.forEach(p => {
+  const b = baselines[p.key];
+  let followers = b.followers;
+  const days = dates.map((d,i) => {
+    const dow = d.getDay();
+    const weekendBoost = (p.key === "tiktok" || p.key === "instagram") ? (dow===0||dow===6 ? 1.18 : 1.0) : (dow===0||dow===6 ? 0.7 : 1.0);
+    const growth = Math.max(0, gauss(b.dailyGrowthMu, b.dailyGrowthSig)) * weekendBoost;
+    followers += growth;
+    const reach = Math.max(0, gauss(b.reachMu, b.reachSig)) * weekendBoost;
+    const er = Math.max(0.005, gauss(b.erMu, b.erSig));
+    const engagements = reach * er;
+    const postsToday = rng() < (b.postsMu/2) ? randint(0, Math.ceil(b.postsMu*1.5)) : 0;
+    const videoViews = (p.key==="youtube"||p.key==="tiktok") ? Math.max(0, gauss(reach*1.6, reach*0.4)) : (p.key==="instagram" ? Math.max(0, gauss(reach*0.5, reach*0.2)) : Math.max(0, gauss(reach*0.15, reach*0.05)));
+    return { date: d, followers: Math.round(followers), reach: Math.round(reach), engagements: Math.round(engagements), er, posts: postsToday, videoViews: Math.round(videoViews) };
+  });
+  seriesByPlatform[p.key] = days;
+});
+
+/* ---------- generate post catalogue ----------
+   REPLACE allPosts with your post-level connector output:
+     { id, platform, type, caption, date, reach, engagements, likes, comments, shares, views, er }
+*/
+const captions = {
+  instagram: ["Behind-the-scenes from launch week","Product tip Tuesday","Customer spotlight: NorthStar Labs","Office tour reel","New feature drop","Dog of the office: meet Pixel","Our 5-min onboarding walkthrough","Team retreat recap","Hot take on the SaaS Q1 trend","Carousel: 7 lessons from year one","Hiring: senior PM","ICYMI: webinar replay"],
+  linkedin: ["Why we changed our pricing model","2026 Q1 review: what worked","How we scaled our DevRel motion","Hiring 5 engineers — what we look for","A note from our founder","New whitepaper: data infra trends","We're SOC 2 Type II — here's why it matters","Our async-first culture","From PMM to Head of Product: Jess's story","Open-sourcing our internal eval framework"],
+  tiktok: ["POV: shipping on a Friday","when the demo just works","tutorial: 3 hidden shortcuts","day in the life: support eng","unboxing the new merch","CEO answers your DMs","trying viral office hack","comment of the week","this took us 7 tries","the team reacts to our reviews"],
+  youtube: ["Full product walkthrough — 8 min","How we built our async stand-up","Founder fireside #4","Customer story: Helio Bio","Top 10 dashboard mistakes","Our internal AI rollout","Live demo: new automations","Quarterly product update — Q2","Behind the redesign","Data infra on a budget"]
+};
+
+const allPosts = [];
+PLATFORMS.forEach(p => {
+  const count = p.key === "instagram" ? 38 : p.key === "tiktok" ? 30 : p.key === "youtube" ? 14 : 22;
+  for (let i=0; i<count; i++) {
+    const dayIdx = randint(0, DAYS-1);
+    const d = dates[dayIdx];
+    const type = pick(p.types);
+    const series = seriesByPlatform[p.key][dayIdx];
+    let typeMult = 1;
+    if (type === "Reel" || type === "Short" || type === "Video") typeMult = 1.4;
+    if (type === "Carousel" || type === "Document") typeMult = 1.2;
+    if (type === "Story") typeMult = 0.4;
+    if (type === "Article") typeMult = 0.85;
+    const reach = Math.max(200, Math.round(series.reach * rand(0.05, 0.6) * typeMult));
+    const er = Math.max(0.005, gauss(baselines[p.key].erMu * typeMult, baselines[p.key].erSig));
+    const engagements = Math.round(reach * er);
+    const likes = Math.round(engagements * rand(0.65, 0.82));
+    const comments = Math.round(engagements * rand(0.04, 0.12));
+    const shares = engagements - likes - comments;
+    const views = (p.key === "youtube" || p.key === "tiktok" || type==="Reel" || type==="Short" || type==="Video") ? Math.round(reach * rand(0.9, 2.2)) : null;
+    allPosts.push({
+      id: p.key + "-" + i,
+      platform: p.key,
+      type,
+      caption: pick(captions[p.key]),
+      date: d,
+      reach, engagements, likes, comments, shares, views, er
+    });
+  }
+});
+
+/* ---------- state ---------- */
+const state = {
+  range: 30,
+  platforms: new Set(PLATFORMS.map(p => p.key))
+};
+
+/* ---------- helpers ---------- */
+const fmtInt = n => n>=1_000_000 ? (n/1_000_000).toFixed(2)+"M" : n>=1_000 ? (n/1_000).toFixed(1)+"k" : Math.round(n).toLocaleString();
+const fmtFull = n => Math.round(n).toLocaleString();
+const fmtPct = n => (n*100).toFixed(2) + "%";
+const fmtDelta = pct => (pct>=0?"+":"") + (pct*100).toFixed(1) + "%";
+const fmtDate = d => d.toLocaleDateString(undefined, { month:"short", day:"numeric" });
+
+function dateSlice(arr, days){ return arr.slice(arr.length - days); }
+function prevSlice(arr, days){ return arr.slice(arr.length - days*2, arr.length - days); }
+
+function aggregate(field, days, platforms){
+  let sum = 0;
+  platforms.forEach(p => {
+    dateSlice(seriesByPlatform[p], days).forEach(d => sum += d[field]);
+  });
+  return sum;
+}
+function aggregatePrev(field, days, platforms){
+  let sum = 0;
+  platforms.forEach(p => {
+    prevSlice(seriesByPlatform[p], days).forEach(d => sum += d[field]);
+  });
+  return sum;
+}
+function followersAt(idx, platforms){
+  let s = 0;
+  platforms.forEach(p => { s += seriesByPlatform[p][idx].followers; });
+  return s;
+}
+
+/* ---------- KPI strip ---------- */
+const sparkCharts = {};
+function renderKPIs(){
+  const days = state.range;
+  const plats = Array.from(state.platforms);
+  const lastIdx = DAYS - 1;
+  const startIdx = lastIdx - days + 1;
+  const prevIdx = startIdx - 1;
+  const followersNow = followersAt(lastIdx, plats);
+  const followersStart = followersAt(prevIdx >= 0 ? prevIdx : 0, plats);
+  const followerDeltaPct = followersStart === 0 ? 0 : (followersNow - followersStart) / followersStart;
+
+  const reach = aggregate("reach", days, plats);
+  const reachPrev = aggregatePrev("reach", days, plats);
+  const reachDelta = reachPrev === 0 ? 0 : (reach - reachPrev) / reachPrev;
+
+  const engagements = aggregate("engagements", days, plats);
+  const engagementsPrev = aggregatePrev("engagements", days, plats);
+  const engDelta = engagementsPrev === 0 ? 0 : (engagements - engagementsPrev) / engagementsPrev;
+
+  const er = reach === 0 ? 0 : engagements / reach;
+  const erPrev = reachPrev === 0 ? 0 : engagementsPrev / reachPrev;
+  const erDelta = erPrev === 0 ? 0 : (er - erPrev) / erPrev;
+
+  const kpis = [
+    { label: "Total Followers", value: fmtFull(followersNow), delta: followerDeltaPct, field: "followers" },
+    { label: "Reach", value: fmtInt(reach), delta: reachDelta, field: "reach" },
+    { label: "Engagements", value: fmtInt(engagements), delta: engDelta, field: "engagements" },
+    { label: "Engagement Rate", value: fmtPct(er), delta: erDelta, field: "er" }
+  ];
+
+  const root = document.getElementById("kpiRow");
+  root.innerHTML = "";
+  kpis.forEach(k => {
+    const cls = Math.abs(k.delta) < 0.005 ? "flat" : (k.delta >= 0 ? "pos" : "neg");
+    const arrow = k.delta >= 0 ? "&#9650;" : "&#9660;";
+    const card = document.createElement("div");
+    card.className = "card kpi";
+    card.innerHTML =
+      '<div class="label">' + k.label + '</div>' +
+      '<div class="value">' + k.value + '</div>' +
+      '<div class="delta ' + cls + '">' + arrow + ' ' + fmtDelta(k.delta) + ' <span style="opacity:0.7;font-weight:500;">vs prev ' + days + 'd</span></div>' +
+      '<div class="spark"><canvas id="spark-' + k.field + '"></canvas></div>';
+    root.appendChild(card);
+  });
+  kpis.forEach(k => {
+    const ctx = document.getElementById("spark-" + k.field).getContext("2d");
+    const labels = dateSlice(dates, days).map(fmtDate);
+    let data;
+    if (k.field === "followers") {
+      data = dateSlice(dates, days).map((_, idx) => {
+        const i = DAYS - days + idx;
+        return followersAt(i, plats);
+      });
+    } else if (k.field === "er") {
+      data = dateSlice(dates, days).map((_, idx) => {
+        const i = DAYS - days + idx;
+        let r=0,e=0; plats.forEach(p => { r += seriesByPlatform[p][i].reach; e += seriesByPlatform[p][i].engagements; });
+        return r === 0 ? 0 : e/r;
+      });
+    } else {
+      data = dateSlice(dates, days).map((_, idx) => {
+        const i = DAYS - days + idx;
+        let s=0; plats.forEach(p => { s += seriesByPlatform[p][i][k.field]; });
+        return s;
+      });
+    }
+    if (sparkCharts[k.field]) sparkCharts[k.field].destroy();
+    sparkCharts[k.field] = new Chart(ctx, {
+      type: "line",
+      data: { labels, datasets: [{
+        data, borderColor: "#4f46e5", backgroundColor: "rgba(79,70,229,0.10)",
+        fill: true, tension: 0.35, pointRadius: 0, borderWidth: 1.5
+      }]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display:false }, tooltip: { enabled:false }},
+        scales: { x: { display:false }, y: { display:false } }
+      }
+    });
+  });
+}
+
+/* ---------- platform filter chips ---------- */
+function renderPlatformChips(){
+  const root = document.getElementById("platformFilter");
+  root.innerHTML = "";
+  PLATFORMS.forEach(p => {
+    const chip = document.createElement("div");
+    chip.className = "pchip";
+    chip.dataset.active = state.platforms.has(p.key);
+    chip.dataset.platform = p.key;
+    chip.innerHTML = '<span class="dot" style="background:' + p.color + '"></span>' + p.label;
+    chip.addEventListener("click", () => {
+      if (state.platforms.has(p.key)) {
+        if (state.platforms.size > 1) state.platforms.delete(p.key);
+      } else state.platforms.add(p.key);
+      renderAll();
+    });
+    root.appendChild(chip);
+  });
+}
+
+/* ---------- charts ---------- */
+let followerChart, erBarChart, contentTypeChart, cadenceChart;
+
+function renderFollowerChart(){
+  const days = state.range;
+  const plats = Array.from(state.platforms);
+  const labels = dateSlice(dates, days).map(fmtDate);
+  const datasets = plats.map(p => ({
+    label: PMAP[p].label,
+    data: dateSlice(seriesByPlatform[p], days).map(d => d.followers),
+    borderColor: PMAP[p].color,
+    backgroundColor: PMAP[p].color + "22",
+    fill: false, tension: 0.3, pointRadius: 0, borderWidth: 2
+  }));
+  if (followerChart) followerChart.destroy();
+  const ctx = document.getElementById("followerChart").getContext("2d");
+  followerChart = new Chart(ctx, {
+    type: "line",
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { position:"bottom", labels: { boxWidth:10, boxHeight:10, font: { size: 11 }, padding: 14 } },
+        tooltip: { callbacks: { label: c => c.dataset.label + ": " + fmtFull(c.parsed.y) } }
+      },
+      scales: {
+        x: { ticks: { maxTicksLimit: 8, font: { size: 10 }, color: "#8a93a4" }, grid: { display:false } },
+        y: { ticks: { font: { size: 10 }, color: "#8a93a4", callback: v => fmtInt(v) }, grid: { color: "#eef0f4" } }
+      }
+    }
+  });
+}
+
+function renderErBarChart(){
+  const days = state.range;
+  const plats = Array.from(state.platforms);
+  const cur = plats.map(p => {
+    let r=0,e=0; dateSlice(seriesByPlatform[p], days).forEach(d => { r += d.reach; e += d.engagements; });
+    return r === 0 ? 0 : e/r;
+  });
+  const prev = plats.map(p => {
+    let r=0,e=0; prevSlice(seriesByPlatform[p], days).forEach(d => { r += d.reach; e += d.engagements; });
+    return r === 0 ? 0 : e/r;
+  });
+  if (erBarChart) erBarChart.destroy();
+  const ctx = document.getElementById("erBarChart").getContext("2d");
+  erBarChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: plats.map(p => PMAP[p].label),
+      datasets: [
+        { label: "Current", data: cur, backgroundColor: plats.map(p => PMAP[p].color), borderRadius: 4, barPercentage: 0.7 },
+        { label: "Previous", data: prev, backgroundColor: plats.map(p => PMAP[p].color + "55"), borderRadius: 4, barPercentage: 0.7 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position:"bottom", labels: { boxWidth:10, font: { size:11 }, padding: 14 } },
+        tooltip: { callbacks: { label: c => c.dataset.label + ": " + fmtPct(c.parsed.y) } }
+      },
+      scales: {
+        x: { grid: { display:false }, ticks: { font: { size:11 }, color: "#5b6373" } },
+        y: { ticks: { font: { size:10 }, color: "#8a93a4", callback: v => (v*100).toFixed(1) + "%" }, grid: { color: "#eef0f4" } }
+      }
+    }
+  });
+}
+
+function renderPlatformBreakdown(){
+  const days = state.range;
+  const plats = Array.from(state.platforms);
+  const lastIdx = DAYS - 1;
+  const startIdx = lastIdx - days + 1;
+  const root = document.getElementById("platformRow");
+  root.innerHTML = "";
+  plats.forEach(p => {
+    const m = PMAP[p];
+    const followersNow = seriesByPlatform[p][lastIdx].followers;
+    const followersStart = seriesByPlatform[p][Math.max(0,startIdx-1)].followers;
+    const fDelta = (followersNow - followersStart) / followersStart;
+    let r=0,e=0; dateSlice(seriesByPlatform[p], days).forEach(d => { r += d.reach; e += d.engagements; });
+    const er = r === 0 ? 0 : e/r;
+    const cls = fDelta >= 0 ? "pos" : "neg";
+    const row = document.createElement("div");
+    row.className = "pstat";
+    row.innerHTML =
+      '<span style="width:20px;height:20px;border-radius:6px;background:' + m.color + ';display:inline-block;"></span>' +
+      '<div><div class="pname">' + m.label + '</div><div class="pmeta">' + fmtPct(er) + ' engagement &middot; ' + fmtInt(r) + ' reach</div></div>' +
+      '<div class="num">' + fmtFull(followersNow) + '</div>' +
+      '<div class="delta ' + cls + '">' + fmtDelta(fDelta) + '</div>';
+    root.appendChild(row);
+  });
+}
+
+function renderContentTypeChart(){
+  const days = state.range;
+  const plats = state.platforms;
+  const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - days + 1);
+  const grouped = {};
+  allPosts.forEach(post => {
+    if (!plats.has(post.platform)) return;
+    if (post.date < cutoff) return;
+    const key = post.platform + "::" + post.type;
+    if (!grouped[key]) grouped[key] = { platform: post.platform, type: post.type, total: 0, n: 0 };
+    grouped[key].total += post.engagements;
+    grouped[key].n += 1;
+  });
+  const rows = Object.values(grouped).map(g => ({ ...g, avg: g.total / g.n })).sort((a,b) => b.avg - a.avg).slice(0, 10);
+  if (contentTypeChart) contentTypeChart.destroy();
+  const ctx = document.getElementById("contentTypeChart").getContext("2d");
+  contentTypeChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: rows.map(r => PMAP[r.platform].label + " · " + r.type),
+      datasets: [{
+        data: rows.map(r => r.avg),
+        backgroundColor: rows.map(r => PMAP[r.platform].color),
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display:false }, tooltip: { callbacks: { label: c => "Avg engagement: " + fmtInt(c.parsed.x) }}},
+      scales: {
+        x: { ticks: { font:{ size:10 }, color:"#8a93a4", callback: v => fmtInt(v) }, grid: { color: "#eef0f4" }},
+        y: { ticks: { font:{ size:10.5 }, color:"#5b6373" }, grid: { display:false }}
+      }
+    }
+  });
+}
+
+function renderCadenceChart(){
+  const days = state.range;
+  const plats = Array.from(state.platforms);
+  const labels = dateSlice(dates, days).map(fmtDate);
+  const datasets = plats.map(p => ({
+    label: PMAP[p].label,
+    data: dateSlice(seriesByPlatform[p], days).map(d => d.posts),
+    backgroundColor: PMAP[p].color,
+    stack: "s", borderRadius: 2
+  }));
+  if (cadenceChart) cadenceChart.destroy();
+  const ctx = document.getElementById("cadenceChart").getContext("2d");
+  cadenceChart = new Chart(ctx, {
+    type: "bar",
+    data: { labels, datasets },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position:"bottom", labels: { boxWidth:10, font:{ size:11 }, padding: 12 }},
+        tooltip: { callbacks: { label: c => c.dataset.label + ": " + c.parsed.y + " posts" }}
+      },
+      scales: {
+        x: { stacked:true, grid:{ display:false }, ticks: { maxTicksLimit: 8, font:{ size:10 }, color:"#8a93a4" }},
+        y: { stacked:true, ticks:{ font:{ size:10 }, color:"#8a93a4", precision:0 }, grid:{ color:"#eef0f4" }}
+      }
+    }
+  });
+}
+
+function renderTopPosts(){
+  const days = state.range;
+  const cutoff = new Date(today); cutoff.setDate(cutoff.getDate() - days + 1);
+  const filtered = allPosts
+    .filter(p => state.platforms.has(p.platform) && p.date >= cutoff)
+    .sort((a,b) => b.engagements - a.engagements)
+    .slice(0, 25);
+  const data = filtered.map(p => [
+    '<span class="platform-pill" style="background:' + PMAP[p.platform].color + '">' + PMAP[p.platform].label + '</span>',
+    '<span class="ptype">' + p.type + '</span>',
+    p.caption,
+    fmtDate(p.date),
+    fmtFull(p.reach),
+    fmtFull(p.engagements),
+    (p.er*100).toFixed(2) + "%",
+    p.views ? fmtFull(p.views) : "—"
+  ]);
+  const root = document.getElementById("topPosts");
+  root.innerHTML = "";
+  new gridjs.Grid({
+    columns: [
+      { name: "Platform", formatter: c => gridjs.html(c), sort: false, width: "110px" },
+      { name: "Type", formatter: c => gridjs.html(c), sort: false, width: "85px" },
+      { name: "Caption" },
+      { name: "Date", width: "85px" },
+      { name: "Reach", sort: { compare: (a,b) => parseInt(a.replace(/,/g,""),10) - parseInt(b.replace(/,/g,""),10) }, width: "90px" },
+      { name: "Engagements", sort: { compare: (a,b) => parseInt(a.replace(/,/g,""),10) - parseInt(b.replace(/,/g,""),10) }, width: "110px" },
+      { name: "ER", sort: { compare: (a,b) => parseFloat(a) - parseFloat(b) }, width: "70px" },
+      { name: "Views", width: "85px" }
+    ],
+    data,
+    sort: true,
+    pagination: { limit: 10 },
+    style: { table: { "font-size": "12.5px" }, td: { padding: "8px 10px" }, th: { padding: "10px" } }
+  }).render(root);
+}
+
+/* ---------- master ---------- */
+function renderAll(){
+  document.getElementById("rangeLabel").textContent = "Last " + state.range + " days";
+  document.querySelectorAll(".pchip").forEach(c => c.dataset.active = state.platforms.has(c.dataset.platform));
+  renderKPIs();
+  renderFollowerChart();
+  renderErBarChart();
+  renderPlatformBreakdown();
+  renderContentTypeChart();
+  renderCadenceChart();
+  renderTopPosts();
+  document.getElementById("ts").textContent = new Date().toLocaleString();
+}
+
+document.getElementById("rangeSeg").addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-range]");
+  if (!btn) return;
+  document.querySelectorAll("#rangeSeg button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  state.range = parseInt(btn.dataset.range, 10);
+  renderAll();
+});
+
+renderPlatformChips();
+renderAll();
+</script>
+</body>
+</html>
